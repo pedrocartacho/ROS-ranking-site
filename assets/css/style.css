@@ -1,0 +1,1208 @@
+/**
+ * Arena 7x7 - Custom CSS
+ * Estilizacao do sistema de ranking
+ */
+
+/* ==================================
+   Variaveis CSS
+================================== */
+:root {
+    --primary-color: #6366f1;
+    --primary-dark: #4f46e5;
+    --secondary-color: #94a3b8;
+    --success-color: #22c55e;
+    --danger-color: #ef4444;
+    --warning-color: #fbbf24;
+    --info-color: #60a5fa;
+    
+    --team-blue: #60a5fa;
+    --team-red: #f87171;
+    
+    --bg-dark: #0f172a;
+    --bg-darker: #020617;
+    --bg-card: #1e293b;
+    --bg-card-hover: #334155;
+    
+    --text-primary: #ffffff;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    
+    --border-color: #475569;
+    --border-radius: 12px;
+    --box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    --box-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+/* ==================================
+   Base Styles
+================================== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-darker) 100%);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.main-content {
+    flex: 1;
+}
+
+a {
+    color: var(--primary-color);
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+a:hover {
+    color: var(--primary-dark);
+}
+
+/* ==================================
+   Navbar
+================================== */
+.navbar {
+    background: linear-gradient(90deg, var(--bg-card) 0%, var(--bg-dark) 100%) !important;
+    border-bottom: 1px solid var(--border-color);
+    box-shadow: var(--box-shadow);
+}
+
+.navbar-brand {
+    font-size: 1.5rem;
+    color: var(--text-primary) !important;
+}
+
+.navbar-brand i {
+    color: var(--warning-color);
+}
+
+.nav-link {
+    color: var(--text-secondary) !important;
+    font-weight: 500;
+    padding: 0.5rem 1rem !important;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.nav-link:hover,
+.nav-link.active {
+    color: var(--text-primary) !important;
+    background: rgba(99, 102, 241, 0.1);
+}
+
+.dropdown-menu {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+}
+
+.dropdown-item {
+    color: var(--text-secondary);
+    padding: 0.75rem 1.25rem;
+}
+
+.dropdown-item:hover {
+    background: var(--bg-card-hover);
+    color: var(--text-primary);
+}
+
+/* ==================================
+   Cards
+================================== */
+.card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    box-shadow: var(--box-shadow);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--box-shadow-lg);
+}
+
+.card-header {
+    background: transparent;
+    border-bottom: 1px solid var(--border-color);
+    padding: 1.25rem;
+}
+
+.card-body {
+    padding: 1.5rem;
+}
+
+.card-title {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.card-text,
+.card p,
+.card span:not(.badge):not(.team-badge):not(.match-result) {
+    color: var(--text-secondary);
+}
+
+/* Garante que textos em tabelas sejam visiveis */
+.table td,
+.table th {
+    color: var(--text-primary);
+}
+
+.table .text-muted {
+    color: var(--text-muted) !important;
+}
+
+/* ==================================
+   Stats Cards
+================================== */
+.stat-card {
+    text-align: center;
+    padding: 1.5rem;
+}
+
+.stat-card .stat-icon {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+    opacity: 0.8;
+}
+
+.stat-card .stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.stat-card .stat-label {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.stat-card.stat-kills .stat-icon,
+.stat-card.stat-kills .stat-value { color: var(--danger-color); }
+
+.stat-card.stat-deaths .stat-icon,
+.stat-card.stat-deaths .stat-value { color: var(--secondary-color); }
+
+.stat-card.stat-assists .stat-icon,
+.stat-card.stat-assists .stat-value { color: var(--info-color); }
+
+.stat-card.stat-wins .stat-icon,
+.stat-card.stat-wins .stat-value { color: var(--success-color); }
+
+.stat-card.stat-rating .stat-icon,
+.stat-card.stat-rating .stat-value { color: var(--warning-color); }
+
+/* ==================================
+   Ranking Table
+================================== */
+.ranking-table {
+    background: var(--bg-card);
+    border-radius: var(--border-radius);
+    overflow: hidden;
+}
+
+.table {
+    color: var(--text-primary);
+    background: var(--bg-card);
+    margin-bottom: 0;
+}
+
+.table thead th {
+    background: var(--bg-darker);
+    border-bottom: 2px solid var(--primary-color);
+    color: var(--text-secondary);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    padding: 1rem;
+}
+
+.table tbody td {
+    padding: 1rem;
+    border-color: var(--border-color);
+    vertical-align: middle;
+    background: var(--bg-card);
+    color: var(--text-primary);
+}
+
+.table tbody tr {
+    transition: background 0.2s ease;
+}
+
+.table tbody tr:hover {
+    background: var(--bg-card-hover);
+}
+
+.table tbody tr:hover td {
+    background: var(--bg-card-hover);
+}
+
+.table-striped > tbody > tr:nth-of-type(odd) > * {
+    background-color: rgba(15, 23, 42, 0.5);
+}
+
+/* Ranking Position */
+.rank-position {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    font-weight: 700;
+    font-size: 1rem;
+}
+
+.rank-1 { background: linear-gradient(135deg, #ffd700, #ffb700); color: #000; }
+.rank-2 { background: linear-gradient(135deg, #c0c0c0, #a0a0a0); color: #000; }
+.rank-3 { background: linear-gradient(135deg, #cd7f32, #a0522d); color: #fff; }
+.rank-default { background: var(--bg-card-hover); color: var(--text-secondary); }
+
+/* ==================================
+   Player Card
+================================== */
+.player-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.player-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--bg-card-hover);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.player-avatar-sm {
+    width: 32px;
+    height: 32px;
+}
+
+.player-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.player-name {
+    font-weight: 600;
+    color: var(--text-primary);
+    font-size: 0.95rem;
+}
+
+.player-class {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+/* ==================================
+   KDA Colors
+================================== */
+.kda-legendary { color: #ffd700; font-weight: 700; }
+.kda-excellent { color: var(--success-color); font-weight: 600; }
+.kda-good { color: var(--info-color); }
+.kda-average { color: var(--text-secondary); }
+.kda-poor { color: var(--danger-color); }
+
+/* ==================================
+   APM Colors
+================================== */
+.apm-legendary { color: #ffd700; font-weight: 700; }
+.apm-excellent { color: var(--success-color); font-weight: 600; }
+.apm-good { color: var(--info-color); }
+.apm-average { color: var(--text-secondary); }
+.apm-poor { color: var(--danger-color); }
+
+.winrate-excellent { color: #ffd700; font-weight: 700; }
+.winrate-good { color: var(--success-color); font-weight: 600; }
+.winrate-average { color: var(--text-secondary); }
+.winrate-poor { color: var(--danger-color); }
+
+/* ==================================
+   Team Colors
+================================== */
+.team-blue {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(59, 130, 246, 0.1));
+    border-left: 4px solid var(--team-blue);
+}
+
+.team-red {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(239, 68, 68, 0.1));
+    border-left: 4px solid var(--team-red);
+}
+
+.team-badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.team-badge-blue {
+    background: var(--team-blue);
+    color: white;
+}
+
+.team-badge-red {
+    background: var(--team-red);
+    color: white;
+}
+
+/* ==================================
+   Match Card
+================================== */
+.match-card {
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    border-radius: var(--border-radius);
+}
+
+.match-card .match-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.match-card .match-id {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.match-card .match-date {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.match-card .match-score {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2rem;
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.match-card .match-score .team-score {
+    min-width: 60px;
+    text-align: center;
+}
+
+.match-card .match-score .team-score.team-blue { color: var(--team-blue); }
+.match-card .match-score .team-score.team-red { color: var(--team-red); }
+
+.match-card .match-score .vs {
+    color: var(--text-muted);
+    font-size: 1rem;
+    font-weight: 400;
+}
+
+.match-result {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.match-result-victory {
+    background: rgba(34, 197, 94, 0.2);
+    color: var(--success-color);
+}
+
+.match-result-defeat {
+    background: rgba(239, 68, 68, 0.2);
+    color: var(--danger-color);
+}
+
+.match-result-draw {
+    background: rgba(100, 116, 139, 0.2);
+    color: var(--secondary-color);
+}
+
+/* ==================================
+   Player Row (Matches List)
+================================== */
+.player-row {
+    padding: 0.35rem 0.5rem;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.15);
+    transition: background 0.2s;
+}
+
+.player-row:hover {
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.player-class-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+.player-info {
+    min-width: 0;
+    line-height: 1.2;
+}
+
+.player-name {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    max-width: 100px;
+}
+
+.player-class {
+    font-size: 0.65rem;
+    display: block;
+}
+
+.player-kda {
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.player-kda small {
+    font-size: 0.75rem;
+}
+
+/* ==================================
+   Skill/Item Images
+================================== */
+.skill-icon,
+.item-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 4px;
+    background: var(--bg-card-hover);
+    padding: 2px;
+}
+
+.skill-icon-lg,
+.item-icon-lg {
+    width: 48px;
+    height: 48px;
+}
+
+/* ==================================
+   Forms
+================================== */
+.form-control,
+.form-select {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+    background: var(--bg-card);
+    border-color: var(--primary-color);
+    color: var(--text-primary);
+    box-shadow: 0 0 0 0.2rem rgba(99, 102, 241, 0.25);
+}
+
+.form-control::placeholder {
+    color: var(--text-muted);
+}
+
+.form-label {
+    color: var(--text-secondary);
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+}
+
+/* ==================================
+   Buttons
+================================== */
+.btn {
+    border-radius: 8px;
+    padding: 0.75rem 1.5rem;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.btn-primary {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+.btn-primary:hover {
+    background: var(--primary-dark);
+    border-color: var(--primary-dark);
+    transform: translateY(-1px);
+}
+
+.btn-outline-primary {
+    color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+.btn-outline-primary:hover {
+    background: var(--primary-color);
+    color: white;
+}
+
+.btn-outline-secondary {
+    color: var(--text-secondary);
+    border-color: var(--border-color);
+}
+
+.btn-outline-secondary:hover {
+    background: var(--bg-card-hover);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+}
+
+/* ==================================
+   Pagination
+================================== */
+.pagination .page-item .page-link {
+    background: var(--bg-card);
+    border-color: var(--border-color);
+    color: var(--text-secondary);
+}
+
+.pagination .page-item .page-link:hover {
+    background: var(--bg-card-hover);
+    color: var(--text-primary);
+}
+
+.pagination .page-item.active .page-link {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: white;
+}
+
+.pagination .page-item.disabled .page-link {
+    background: var(--bg-darker);
+    color: var(--text-muted);
+}
+
+/* ==================================
+   Alerts
+================================== */
+.alert {
+    border: none;
+    border-radius: var(--border-radius);
+}
+
+.alert-success {
+    background: rgba(34, 197, 94, 0.15);
+    color: var(--success-color);
+}
+
+.alert-danger {
+    background: rgba(239, 68, 68, 0.15);
+    color: var(--danger-color);
+}
+
+.alert-info {
+    background: rgba(59, 130, 246, 0.15);
+    color: var(--info-color);
+}
+
+/* ==================================
+   Login Page
+================================== */
+.login-container {
+    max-width: 400px;
+    margin: 2rem auto;
+}
+
+.login-card {
+    padding: 2rem;
+}
+
+.login-card .login-logo {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.login-card .login-logo i {
+    font-size: 4rem;
+    color: var(--warning-color);
+}
+
+.login-card .login-title {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+/* ==================================
+   Progress Bars
+================================== */
+.progress {
+    height: 8px;
+    background: var(--bg-darker);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    background: var(--primary-color);
+}
+
+.progress-bar-damage { background: var(--danger-color); }
+.progress-bar-healing { background: var(--success-color); }
+
+/* ==================================
+   Tooltips
+================================== */
+.tooltip-inner {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+}
+
+/* ==================================
+   Badges
+================================== */
+.badge {
+    padding: 0.35rem 0.75rem;
+    border-radius: 20px;
+    font-weight: 500;
+}
+
+.badge-kills { background: rgba(239, 68, 68, 0.2); color: var(--danger-color); }
+.badge-assists { background: rgba(59, 130, 246, 0.2); color: var(--info-color); }
+.badge-deaths { background: rgba(100, 116, 139, 0.2); color: var(--secondary-color); }
+
+/* ==================================
+   Hero Section
+================================== */
+.hero-section {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+    border-radius: var(--border-radius);
+    padding: 3rem;
+    margin-bottom: 2rem;
+    text-align: center;
+}
+
+.hero-section h1 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+.hero-section p {
+    color: var(--text-secondary);
+    font-size: 1.1rem;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+/* ==================================
+   Footer
+================================== */
+.footer {
+    background: var(--bg-card) !important;
+    border-top: 1px solid var(--border-color);
+}
+
+/* ==================================
+   Responsive
+================================== */
+@media (max-width: 768px) {
+    .hero-section {
+        padding: 2rem 1rem;
+    }
+    
+    .hero-section h1 {
+        font-size: 1.75rem;
+    }
+    
+    .stat-card .stat-value {
+        font-size: 1.5rem;
+    }
+    
+    .match-card .match-score {
+        font-size: 1.5rem;
+        gap: 1rem;
+    }
+    
+    .table-responsive {
+        font-size: 0.875rem;
+    }
+    
+    .rank-position {
+        width: 32px;
+        height: 32px;
+        font-size: 0.875rem;
+    }
+}
+
+/* ==================================
+   Animations
+================================== */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in {
+    animation: fadeIn 0.3s ease-out;
+}
+
+/* ==================================
+   Scrollbar
+================================== */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-darker);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+}
+
+/* ==================================
+   Melhorias de Visibilidade
+================================== */
+/* Textos em geral mais visiveis */
+body, p, span, div, li, td, th {
+    color: var(--text-primary);
+}
+
+/* Links mais visiveis */
+a:not(.btn):not(.nav-link):not(.page-link) {
+    color: var(--info-color);
+}
+
+a:not(.btn):not(.nav-link):not(.page-link):hover {
+    color: #93c5fd;
+}
+
+/* Labels e textos menores */
+small, .small, .text-muted {
+    color: var(--text-muted) !important;
+}
+
+/* Form labels */
+label, .form-label {
+    color: var(--text-secondary) !important;
+}
+
+/* Dropdown menus */
+.dropdown-item {
+    color: var(--text-secondary) !important;
+}
+
+.dropdown-item:hover, .dropdown-item:focus {
+    color: var(--text-primary) !important;
+    background: var(--bg-card-hover);
+}
+
+/* Alert texts */
+.alert {
+    color: inherit;
+}
+
+/* Input placeholders */
+::placeholder {
+    color: var(--text-muted) !important;
+    opacity: 1;
+}
+
+/* Select options */
+option {
+    background: var(--bg-card);
+    color: var(--text-primary);
+}
+
+/* Table hover */
+.table-hover tbody tr:hover {
+    background-color: var(--bg-card-hover);
+    color: var(--text-primary);
+}
+
+/* Badge texts */
+.badge {
+    color: inherit;
+}
+
+/* Strong/Bold text */
+strong, b, .fw-bold {
+    color: inherit;
+}
+
+/* Stat card labels mais visiveis */
+.stat-card .stat-label {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+/* Hero section text */
+.hero-section p {
+    color: var(--text-secondary);
+}
+
+/* Player class text */
+.player-class {
+    color: var(--text-secondary);
+}
+
+/* Match ID and date */
+.match-card .match-id,
+.match-card .match-date {
+    color: var(--text-secondary);
+}
+
+/* Win rate and KDA default */
+.winrate-average,
+.kda-average {
+    color: var(--text-secondary);
+}
+
+/* Text utilities override */
+.text-secondary {
+    color: var(--text-secondary) !important;
+}
+
+.text-dark {
+    color: var(--text-primary) !important;
+}
+
+/* Forced white text for important areas */
+.card-header h5,
+.card-header .card-title,
+.modal-title,
+h1, h2, h3, h4, h5, h6 {
+    color: var(--text-primary) !important;
+}
+
+/* Better contrast for numbers */
+.stat-value,
+.match-score .team-score,
+.rank-position {
+    font-weight: 700;
+}
+/* ==================================
+   Guild Emblems
+================================== */
+.guild-emblem {
+    width: 24px;
+    height: 24px;
+    vertical-align: middle;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+}
+
+.guild-emblem-sm {
+    width: 16px;
+    height: 16px;
+    vertical-align: middle;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+}
+
+.guild-emblem-lg {
+    width: 32px;
+    height: 32px;
+    vertical-align: middle;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+}
+
+/* ==================================
+   Tabs - Estilo Escuro
+================================== */
+.nav-tabs {
+    border-bottom: 1px solid var(--border-color);
+    background: var(--bg-card);
+    border-radius: var(--border-radius) var(--border-radius) 0 0;
+    padding: 0.5rem 0.5rem 0;
+}
+
+.nav-tabs .nav-link {
+    color: var(--text-secondary) !important;
+    background: transparent;
+    border: none;
+    border-radius: 8px 8px 0 0;
+    padding: 0.75rem 1.25rem !important;
+    margin-bottom: -1px;
+    transition: all 0.2s ease;
+}
+
+.nav-tabs .nav-link:hover {
+    color: var(--text-primary) !important;
+    background: rgba(99, 102, 241, 0.1);
+    border-color: transparent;
+}
+
+.nav-tabs .nav-link.active {
+    color: var(--text-primary) !important;
+    background: var(--bg-darker);
+    border: 1px solid var(--border-color);
+    border-bottom-color: var(--bg-darker);
+}
+
+.tab-content {
+    background: var(--bg-darker);
+    border: 1px solid var(--border-color);
+    border-top: none;
+    border-radius: 0 0 var(--border-radius) var(--border-radius);
+    padding: 1.5rem;
+}
+
+.tab-pane {
+    color: var(--text-primary);
+}
+
+/* ==================================
+   Tabelas - Estilo Escuro Global
+================================== */
+.table {
+    color: var(--text-primary);
+    background: var(--bg-card);
+    margin-bottom: 0;
+}
+
+.table th {
+    background: var(--bg-darker);
+    color: var(--text-secondary);
+    border-color: var(--border-color);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    padding: 1rem;
+}
+
+.table td {
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+    padding: 0.875rem 1rem;
+    vertical-align: middle;
+}
+
+.table tbody tr:hover td {
+    background: var(--bg-card-hover);
+}
+
+.table-striped tbody tr:nth-of-type(odd) td {
+    background: rgba(30, 41, 59, 0.5);
+}
+
+.table-striped tbody tr:nth-of-type(odd):hover td {
+    background: var(--bg-card-hover);
+}
+
+/* Table dentro de cards */
+.card .table {
+    border-radius: 0;
+}
+
+.card .table th:first-child,
+.card .table td:first-child {
+    padding-left: 1.25rem;
+}
+
+.card .table th:last-child,
+.card .table td:last-child {
+    padding-right: 1.25rem;
+}
+
+/* Table-responsive wrapper */
+.table-responsive {
+    background: var(--bg-card);
+    border-radius: var(--border-radius);
+}
+
+/* ==================================
+   Pills / Badges nas Tabs
+================================== */
+.nav-pills {
+    background: var(--bg-card);
+    padding: 0.5rem;
+    border-radius: var(--border-radius);
+}
+
+.nav-pills .nav-link {
+    color: var(--text-secondary) !important;
+    background: transparent;
+    border-radius: 8px;
+    padding: 0.5rem 1rem !important;
+}
+
+.nav-pills .nav-link:hover {
+    color: var(--text-primary) !important;
+    background: rgba(99, 102, 241, 0.1);
+}
+
+.nav-pills .nav-link.active {
+    color: var(--text-primary) !important;
+    background: var(--primary-color);
+}
+
+/* ==================================
+   Skills e Items Tables
+================================== */
+.skills-table,
+.items-table,
+.kills-table {
+    background: var(--bg-card);
+}
+
+.skills-table th,
+.items-table th,
+.kills-table th {
+    background: var(--bg-darker);
+    color: var(--text-secondary);
+}
+
+.skills-table td,
+.items-table td,
+.kills-table td {
+    background: var(--bg-card);
+    color: var(--text-primary);
+}
+
+/* Skill/Item icons */
+.skill-icon,
+.item-icon {
+    width: 24px;
+    height: 24px;
+    vertical-align: middle;
+    margin-right: 0.5rem;
+    border-radius: 4px;
+}
+
+/* Skill name styling */
+.skill-name,
+.item-name {
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+/* ==================================
+   Form Controls - Dark Theme
+================================== */
+.form-control,
+.form-select {
+    background-color: var(--bg-darker);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+.form-control:focus,
+.form-select:focus {
+    background-color: var(--bg-darker);
+    border-color: var(--primary-color);
+    color: var(--text-primary);
+    box-shadow: 0 0 0 0.25rem rgba(99, 102, 241, 0.25);
+}
+
+.form-control::placeholder {
+    color: var(--text-muted);
+}
+
+.input-group-text {
+    background-color: var(--bg-card);
+    border-color: var(--border-color);
+    color: var(--text-secondary);
+}
+
+/* ==================================
+   Badges Dark Theme
+================================== */
+.badge {
+    font-weight: 500;
+    padding: 0.4em 0.8em;
+}
+
+.badge.bg-secondary {
+    background-color: var(--bg-card-hover) !important;
+    color: var(--text-primary);
+}
+
+.badge.bg-info {
+    background-color: rgba(96, 165, 250, 0.2) !important;
+    color: var(--info-color);
+}
+
+.badge.bg-success {
+    background-color: rgba(34, 197, 94, 0.2) !important;
+    color: var(--success-color);
+}
+
+.badge.bg-danger {
+    background-color: rgba(239, 68, 68, 0.2) !important;
+    color: var(--danger-color);
+}
+
+.badge.bg-warning {
+    background-color: rgba(251, 191, 36, 0.2) !important;
+    color: var(--warning-color);
+}
+
+.badge.bg-light {
+    background-color: var(--bg-card-hover) !important;
+    color: var(--text-primary) !important;
+}
+
+.badge.bg-primary {
+    background-color: rgba(99, 102, 241, 0.2) !important;
+    color: var(--primary-color);
+}
+
+/* ==================================
+   Links dentro de tabelas
+================================== */
+.table a:not(.btn) {
+    color: var(--primary-color);
+}
+
+.table a:not(.btn):hover {
+    color: var(--info-color);
+}
+
+/* Player names em tabelas */
+.table .player-name {
+    color: var(--info-color);
+    font-weight: 500;
+}
+
+.table .player-name:hover {
+    color: var(--primary-color);
+}

@@ -1,0 +1,8 @@
+# Arena 7x7 - Apache Configuration
+# Versao simplificada para compatibilidade
+
+# Desabilitar listagem de diretorios
+Options -Indexes
+
+# Charset UTF-8
+AddDefaultCharset UTF-8
