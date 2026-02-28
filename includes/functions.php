@@ -485,57 +485,19 @@ function postInt($name, $default = 0) {
  * USA TABELA: arena7x7_ranking
  */
 function getPlayerStats($char_id) {
-    // Verificar se há filtro de data ativo
-    $filterDate = DateFilter::getWhereCondition("m.end_time");
-
-    if ($filterDate !== null) {
-        // COM FILTRO: recalcular estatísticas apenas das partidas no período selecionado
-        $sql = "SELECT 
-                    mp.char_id,
-                    mp.char_name,
-                    COUNT(DISTINCT m.match_id) as matches_played,
-                    SUM(CASE WHEN m.winner_team = mp.team THEN 1 ELSE 0 END) as wins,
-                    SUM(CASE WHEN m.winner_team != mp.team AND m.winner_team != 0 THEN 1 ELSE 0 END) as losses,
-                    SUM(CASE WHEN m.winner_team = 0 THEN 1 ELSE 0 END) as ties,
-                    SUM(CASE WHEN m.winner_team = mp.team THEN 3 WHEN m.winner_team = 0 THEN 0 ELSE 0 END) as points,
-                    SUM(CASE WHEN m.winner_team = mp.team THEN 3 WHEN m.winner_team = 0 THEN 0 ELSE 0 END) as rating_points,
-                    COALESCE(SUM(ms.kills), 0) as total_kills,
-                    COALESCE(SUM(ms.deaths), 0) as total_deaths,
-                    COALESCE(SUM(ms.assists), 0) as total_assists,
-                    COALESCE(SUM(ms.damage_done), 0) as total_damage,
-                    COALESCE(SUM(ms.damage_done), 0) as total_damage_done,
-                    COALESCE(SUM(ms.healing_done), 0) as total_healing,
-                    COALESCE(SUM(ms.healing_done), 0) as total_healing_done,
-                    COALESCE(SUM(ms.skills_used), 0) as total_skills_used,
-                    COALESCE(SUM(ms.items_used), 0) as total_items_used
-                FROM arena7x7_match_players mp
-                JOIN arena7x7_matches m ON m.match_id = mp.match_id
-                LEFT JOIN arena7x7_match_stats ms ON ms.match_id = mp.match_id AND ms.char_id = mp.char_id
-                WHERE mp.char_id = :char_id AND m.status = 2 AND $filterDate
-                GROUP BY mp.char_id, mp.char_name";
-
-        $result = db()->fetchOne($sql, ['char_id' => $char_id]);
-
-        // Se não encontrou resultados no período, retornar null
-        if (!$result || $result['matches_played'] == 0) {
-            return null;
-        }
-    } else {
-        // SEM FILTRO: usar tabela de ranking acumulada (mais rápido)
-        $sql = "SELECT 
-                    r.*,
-                    r.char_name,
-                    r.total_damage_done as total_damage,
-                    r.total_healing_done as total_healing,
-                    r.points as rating_points
-                FROM arena7x7_ranking r
-                WHERE r.char_id = :char_id";
-
-        $result = db()->fetchOne($sql, ['char_id' => $char_id]);
-    }
-
+    $sql = "SELECT 
+                r.*,
+                r.char_name,
+                r.total_damage_done as total_damage,
+                r.total_healing_done as total_healing,
+                r.points as rating_points
+            FROM arena7x7_ranking r
+            WHERE r.char_id = :char_id";
+    
+    $result = db()->fetchOne($sql, ['char_id' => $char_id]);
+    
     if ($result) {
-        // Buscar classe atual na tabela char
+        // Primeiro tentar buscar classe atual do personagem na tabela char
         $charInfo = db()->fetchOne(
             "SELECT class, base_level FROM `" . TABLE_CHAR . "` WHERE char_id = :char_id",
             ['char_id' => $char_id]
@@ -545,7 +507,7 @@ function getPlayerStats($char_id) {
             $result['base_level'] = $charInfo['base_level'];
             $result['char_deleted'] = false;
         } else {
-            // Personagem deletado - buscar dados históricos do snapshot
+            // Personagem deletado - buscar dados historicos do snapshot
             $historicInfo = db()->fetchOne(
                 "SELECT job_class as class, base_level 
                  FROM arena7x7_match_players 
@@ -563,7 +525,7 @@ function getPlayerStats($char_id) {
             $result['char_deleted'] = true;
         }
     }
-
+    
     return $result;
 }
 
@@ -571,7 +533,38 @@ function getPlayerStats($char_id) {
  * Busca top jogadores por pontuacao
  * USA TABELA: arena7x7_ranking
  */
-function getTopPlayers($limit = 10, $offset = 0, $sortBy = 'rating_points', $sortOrder = 'desc') {
+/**
+ * Retorna os IDs de classe do RO correspondentes a cada slug de classe da arena.
+ * As 13 classes jogáveis no 7x7 são mapeadas aqui.
+ */
+function getClassIdsBySlug($slugs) {
+    // Mapeamento slug → array de class_ids do RO (todas as variações: trans, 4th, etc.)
+    $classSlugMap = [
+        'ab'     => [4057, 4063, 4255],  // Arch Bishop / Cardinal
+        'bio'    => [4071, 4078, 4263],  // Genetic / Biolo
+        'gx'     => [4059, 4065, 4257],  // Guillotine Cross / Shadow Cross
+        'mecha'  => [4058, 4064, 4256],  // Mechanic / Meister
+        'musa'   => [4069, 4076, 4261],  // Wanderer / Trouvere
+        'ranger' => [4056, 4062, 4254],  // Ranger / Windhawk
+        'rg'     => [4066, 4073, 4258],  // Royal Guard / Imperial Guard
+        'rk'     => [4054, 4060, 4252],  // Rune Knight / Dragon Knight
+        'sc'     => [4072, 4079, 4264],  // Shadow Chaser / Abyss Chaser
+        'shura'  => [4070, 4077, 4262],  // Sura / Inquisitor
+        'sorc'   => [4067, 4074, 4259],  // Sorcerer / Elemental Master
+        'trova'  => [4068, 4075, 4260],  // Minstrel / Troubadour
+        'wl'     => [4055, 4061, 4253],  // Warlock / Arch Mage
+    ];
+    
+    $ids = [];
+    foreach ($slugs as $slug) {
+        if (isset($classSlugMap[$slug])) {
+            $ids = array_merge($ids, $classSlugMap[$slug]);
+        }
+    }
+    return array_unique($ids);
+}
+
+function getTopPlayers($limit = 10, $offset = 0, $sortBy = 'rating_points', $sortOrder = 'desc', $classFilter = []) {
     // Mapear campos de ordenação para colunas SQL
     $sortMap = [
         'rating_points' => 'points',
@@ -594,12 +587,20 @@ function getTopPlayers($limit = 10, $offset = 0, $sortBy = 'rating_points', $sor
     // Validar direção
     $orderDirection = strtoupper($sortOrder) === 'ASC' ? 'ASC' : 'DESC';
     
-    // VERIFICAR SE HÝ FILTRO-MESTRE ATIVO
+    // Montar filtro de classe (se houver)
+    $classIds = !empty($classFilter) ? getClassIdsBySlug($classFilter) : [];
+    $classWhere = !empty($classIds)
+        ? 'AND COALESCE(c.class, mp.job_class) IN (' . implode(',', array_map('intval', $classIds)) . ')'
+        : '';
+    $classWhereRanking = !empty($classIds)
+        ? 'AND COALESCE(c.class, snapshot.job_class, 0) IN (' . implode(',', array_map('intval', $classIds)) . ')'
+        : '';
+
+    // VERIFICAR SE HÁ FILTRO-MESTRE ATIVO
     $filterDate = DateFilter::getWhereCondition("m.end_time");
     
     if ($filterDate !== null) {
-        // COM FILTRO: Recalcular estatisticas apenas da data selecionada
-        // Usa LEFT JOIN com char e pega dados do snapshot (mp) se char foi deletado
+        // COM FILTRO DE DATA: Recalcular estatísticas apenas do período selecionado
         $sql = "SELECT 
                     mp.char_id,
                     mp.char_name,
@@ -609,8 +610,8 @@ function getTopPlayers($limit = 10, $offset = 0, $sortBy = 'rating_points', $sor
                     SUM(CASE WHEN m.winner_team = mp.team THEN 1 ELSE 0 END) as wins,
                     SUM(CASE WHEN m.winner_team != mp.team AND m.winner_team != 0 THEN 1 ELSE 0 END) as losses,
                     SUM(CASE WHEN m.winner_team = 0 THEN 1 ELSE 0 END) as ties,
-                    SUM(CASE WHEN m.winner_team = mp.team THEN 3 WHEN m.winner_team = 0 THEN 0 ELSE 0 END) as points,
-                    SUM(CASE WHEN m.winner_team = mp.team THEN 3 WHEN m.winner_team = 0 THEN 0 ELSE 0 END) as rating_points,
+                    SUM(CASE WHEN m.winner_team = mp.team THEN 25 WHEN m.winner_team = 0 THEN 10 ELSE 0 END) as points,
+                    SUM(CASE WHEN m.winner_team = mp.team THEN 25 WHEN m.winner_team = 0 THEN 10 ELSE 0 END) as rating_points,
                     COALESCE(SUM(ms.kills), 0) as total_kills,
                     COALESCE(SUM(ms.deaths), 0) as total_deaths,
                     COALESCE(SUM(ms.assists), 0) as total_assists,
@@ -626,7 +627,7 @@ function getTopPlayers($limit = 10, $offset = 0, $sortBy = 'rating_points', $sor
                 JOIN arena7x7_matches m ON m.match_id = mp.match_id
                 LEFT JOIN `" . TABLE_CHAR . "` c ON c.char_id = mp.char_id
                 LEFT JOIN arena7x7_match_stats ms ON ms.match_id = mp.match_id AND ms.char_id = mp.char_id
-                WHERE m.status = 2 AND $filterDate
+                WHERE m.status = 2 AND $filterDate $classWhere
                 GROUP BY mp.char_id, mp.char_name, COALESCE(c.class, mp.job_class), COALESCE(c.base_level, mp.base_level)
                 HAVING matches_played > 0
                 ORDER BY {$orderColumn} {$orderDirection}, points DESC
@@ -634,8 +635,22 @@ function getTopPlayers($limit = 10, $offset = 0, $sortBy = 'rating_points', $sor
         
         return db()->fetchAll($sql);
     } else {
-        // SEM FILTRO: Usar tabela de ranking
-        // Usa LEFT JOIN para permitir chars deletados, com fallback para dados do snapshot
+        // SEM FILTRO DE DATA: Usar tabela de ranking (mais rápido)
+        // JOIN robusto para classe: INNER JOIN no MAX(match_id) por char (evita tupla que falha com volume)
+        $classJoin = "LEFT JOIN (
+                    SELECT mp2.char_id, mp2.job_class, mp2.base_level
+                    FROM arena7x7_match_players mp2
+                    INNER JOIN (
+                        SELECT char_id, MAX(match_id) as max_match_id
+                        FROM arena7x7_match_players
+                        GROUP BY char_id
+                    ) latest ON latest.char_id = mp2.char_id AND latest.max_match_id = mp2.match_id
+               ) mp_last ON mp_last.char_id = r.char_id";
+
+        $classWhereRanking = !empty($classIds)
+            ? 'AND COALESCE(c.class, mp_last.job_class, 0) IN (' . implode(',', array_map('intval', $classIds)) . ')'
+            : '';
+
         $sql = "SELECT 
                     r.*,
                     r.char_name,
@@ -645,8 +660,8 @@ function getTopPlayers($limit = 10, $offset = 0, $sortBy = 'rating_points', $sor
                     COALESCE(r.total_skills_used, 0) as total_skills,
                     COALESCE(r.total_items_used, 0) as total_items,
                     r.ties,
-                    COALESCE(c.class, snapshot.job_class, 0) as class,
-                    COALESCE(c.base_level, snapshot.base_level, 0) as base_level,
+                    COALESCE(c.class, mp_last.job_class, 0) as class,
+                    COALESCE(c.base_level, mp_last.base_level, 0) as base_level,
                     (r.wins * 100.0 / NULLIF(r.matches_played, 0)) as win_rate,
                     (r.total_kills * 1.0 / NULLIF(r.total_deaths, 0)) as kd_ratio,
                     (r.total_damage_done * 1.0 / NULLIF(r.matches_played, 0)) as avg_damage,
@@ -660,14 +675,8 @@ function getTopPlayers($limit = 10, $offset = 0, $sortBy = 'rating_points', $sor
                     ), 0) as apm
                 FROM arena7x7_ranking r
                 LEFT JOIN `" . TABLE_CHAR . "` c ON c.char_id = r.char_id
-                LEFT JOIN (
-                    SELECT char_id, job_class, base_level 
-                    FROM arena7x7_match_players 
-                    WHERE (char_id, match_id) IN (
-                        SELECT char_id, MAX(match_id) FROM arena7x7_match_players GROUP BY char_id
-                    )
-                ) snapshot ON snapshot.char_id = r.char_id
-                WHERE r.matches_played > 0
+                {$classJoin}
+                WHERE r.matches_played > 0 $classWhereRanking
                 ORDER BY {$orderColumn} {$orderDirection}, r.points DESC
                 LIMIT " . (int)$limit . " OFFSET " . (int)$offset;
         
@@ -678,19 +687,48 @@ function getTopPlayers($limit = 10, $offset = 0, $sortBy = 'rating_points', $sor
 /**
  * Conta total de jogadores com partidas
  */
-function countPlayersWithMatches() {
+function countPlayersWithMatches($classFilter = []) {
     $filterDate = DateFilter::getWhereCondition("m.end_time");
+
+    // Montar filtro de classe
+    $classIds = !empty($classFilter) ? getClassIdsBySlug($classFilter) : [];
+    $classWhere = !empty($classIds)
+        ? 'AND COALESCE(c.class, mp.job_class) IN (' . implode(',', array_map('intval', $classIds)) . ')'
+        : '';
+    $classWhereRanking = !empty($classIds)
+        ? 'AND COALESCE(c.class, snapshot.job_class, 0) IN (' . implode(',', array_map('intval', $classIds)) . ')'
+        : '';
     
     if ($filterDate !== null) {
-        // Quando há filtro, contar apenas jogadores que jogaram naquela data
+        // Quando há filtro de data, contar apenas jogadores que jogaram naquela data
         $sql = "SELECT COUNT(DISTINCT mp.char_id) 
                 FROM arena7x7_match_players mp
                 JOIN arena7x7_matches m ON mp.match_id = m.match_id
-                WHERE m.status = 2 AND {$filterDate}";
+                LEFT JOIN `" . TABLE_CHAR . "` c ON c.char_id = mp.char_id
+                WHERE m.status = 2 AND {$filterDate} $classWhere";
         return db()->fetchColumn($sql);
     }
     
-    // Sem filtro, usar a tabela de ranking
+    if (!empty($classIds)) {
+        // Sem filtro de data mas com filtro de classe: contar via JOIN com char + snapshot robusto
+        $sql = "SELECT COUNT(DISTINCT r.char_id)
+                FROM arena7x7_ranking r
+                LEFT JOIN `" . TABLE_CHAR . "` c ON c.char_id = r.char_id
+                LEFT JOIN (
+                    SELECT mp2.char_id, mp2.job_class
+                    FROM arena7x7_match_players mp2
+                    INNER JOIN (
+                        SELECT char_id, MAX(match_id) as max_match_id
+                        FROM arena7x7_match_players
+                        GROUP BY char_id
+                    ) latest ON latest.char_id = mp2.char_id AND latest.max_match_id = mp2.match_id
+                ) mp_last ON mp_last.char_id = r.char_id
+                WHERE r.matches_played > 0
+                  AND COALESCE(c.class, mp_last.job_class, 0) IN (" . implode(',', array_map('intval', $classIds)) . ")";
+        return db()->fetchColumn($sql);
+    }
+    
+    // Sem filtros: usar a tabela de ranking diretamente
     $sql = "SELECT COUNT(*) FROM arena7x7_ranking WHERE matches_played > 0";
     return db()->fetchColumn($sql);
 }
@@ -1508,7 +1546,7 @@ function getTopGuilds($limit = 10, $offset = 0, $sortBy = 'points', $sortOrder =
                     SUM(CASE WHEN m.winner_team = 2 THEN 1 ELSE 0 END) as losses,
                     SUM(CASE WHEN m.winner_team = 0 THEN 1 ELSE 0 END) as ties,
                     COUNT(*) as matches_played,
-                    SUM(CASE WHEN m.winner_team = 1 THEN 3 WHEN m.winner_team = 0 THEN 0 ELSE 0 END) as points,
+                    SUM(CASE WHEN m.winner_team = 1 THEN 25 WHEN m.winner_team = 0 THEN 10 ELSE 0 END) as points,
                     MAX(m.end_time) as last_match
                 FROM arena7x7_matches m
                 WHERE m.status = 2 AND m.blue_guild_id > 0 {$dateWhere}
@@ -1523,7 +1561,7 @@ function getTopGuilds($limit = 10, $offset = 0, $sortBy = 'points', $sortOrder =
                     SUM(CASE WHEN m.winner_team = 1 THEN 1 ELSE 0 END) as losses,
                     SUM(CASE WHEN m.winner_team = 0 THEN 1 ELSE 0 END) as ties,
                     COUNT(*) as matches_played,
-                    SUM(CASE WHEN m.winner_team = 2 THEN 3 WHEN m.winner_team = 0 THEN 0 ELSE 0 END) as points,
+                    SUM(CASE WHEN m.winner_team = 2 THEN 25 WHEN m.winner_team = 0 THEN 10 ELSE 0 END) as points,
                     MAX(m.end_time) as last_match
                 FROM arena7x7_matches m
                 WHERE m.status = 2 AND m.red_guild_id > 0 {$dateWhere}

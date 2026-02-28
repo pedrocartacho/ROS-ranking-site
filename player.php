@@ -133,6 +133,7 @@ $topKillers = db()->fetchAll(
 );
 
 // Buscar skills mais usadas - respeitando filtro de data
+// Retorna total_uses para depois dividir por matches_played → média por partida
 $topSkills = db()->fetchAll(
     "SELECT ss.skill_id, ss.skill_name, SUM(ss.use_count) as total_uses, SUM(ss.total_damage) as total_damage, SUM(ss.kills_with_skill) as total_kills
      FROM arena7x7_skill_summary ss
@@ -156,6 +157,62 @@ if (empty($topSkills)) {
          LIMIT 10",
         ['char_id' => $charId]
     );
+}
+
+// Converter total_uses → média por partida do player
+$playerMatches = max(1, (int)$player['matches_played']);
+foreach ($topSkills as &$skill) {
+    $skill['avg_uses'] = round($skill['total_uses'] / $playerMatches, 1);
+}
+unset($skill);
+
+// Média de uso POR PARTIDA de cada skill pela mesma classe no servidor (histórico completo — referência global)
+// Fórmula: SUM(use_count de todos os jogadores da classe) / SUM(partidas distintas jogadas por cada jogador da classe)
+// Isso equivale à média de usos por partida de um jogador típico da classe
+$skillServerAvg = [];
+if (!empty($topSkills) && !empty($player['class'])) {
+    $skillIds = array_filter(array_column($topSkills, 'skill_id'), function($id) { return $id !== null && $id !== ''; });
+    if (!empty($skillIds)) {
+        $placeholders = implode(',', array_map('intval', $skillIds));
+        $playerClass = intval($player['class']);
+        $avgRows = db()->fetchAll(
+            "SELECT
+                ss.skill_id,
+                ROUND(
+                    SUM(ss.use_count) /
+                    NULLIF(
+                        -- Soma das partidas jogadas por cada jogador da classe que usou essa skill
+                        (SELECT COUNT(DISTINCT mp2.match_id)
+                         FROM arena7x7_match_players mp2
+                         LEFT JOIN `" . TABLE_CHAR . "` c2 ON c2.char_id = mp2.char_id
+                         WHERE mp2.char_id IN (
+                             SELECT DISTINCT ss2.char_id
+                             FROM arena7x7_skill_summary ss2
+                             JOIN arena7x7_match_players mp3 ON mp3.char_id = ss2.char_id AND mp3.match_id = ss2.match_id
+                             LEFT JOIN `" . TABLE_CHAR . "` c3 ON c3.char_id = ss2.char_id
+                             WHERE ss2.skill_id = ss.skill_id
+                               AND COALESCE(c3.class, mp3.job_class) = :player_class
+                         )
+                         AND COALESCE(c2.class, mp2.job_class) = :player_class2
+                        )
+                    , 0)
+                , 1) as server_avg_per_match
+             FROM arena7x7_skill_summary ss
+             JOIN arena7x7_match_players mp ON mp.char_id = ss.char_id AND mp.match_id = ss.match_id
+             LEFT JOIN `" . TABLE_CHAR . "` c ON c.char_id = ss.char_id
+             WHERE ss.skill_id IN ($placeholders)
+               AND COALESCE(c.class, mp.job_class) = :player_class3
+             GROUP BY ss.skill_id",
+            [
+                'player_class'  => $playerClass,
+                'player_class2' => $playerClass,
+                'player_class3' => $playerClass,
+            ]
+        );
+        foreach ($avgRows as $row) {
+            $skillServerAvg[$row['skill_id']] = $row['server_avg_per_match'];
+        }
+    }
 }
 
 // Buscar dano causado por alvo - respeitando filtro de data
@@ -353,7 +410,11 @@ include 'includes/header.php';
                             <thead>
                                 <tr>
                                     <th>Skill</th>
-                                    <th class="text-center">Usos</th>
+                                    <th class="text-center">Usos/Partida</th>
+                                    <th class="text-center" title="Média de usos totais desta skill por jogador da mesma classe no servidor">
+                                        Média <?= e(getClassName($player['class'])) ?>
+                                        <i class="bi bi-globe2 ms-1 text-muted" style="font-size:0.7rem;"></i>
+                                    </th>
                                     <th class="text-center">Kills</th>
                                     <th class="text-end">Dano</th>
                                 </tr>
@@ -370,7 +431,28 @@ include 'includes/header.php';
                                                 <span><?= e($skill['skill_name'] ?? 'Skill #' . $skill['skill_id']) ?></span>
                                             </div>
                                         </td>
-                                        <td class="text-center"><?= $skill['total_uses'] ?></td>
+                                        <td class="text-center"><?= $skill['avg_uses'] ?></td>
+                                        <td class="text-center">
+                                            <?php
+                                                $avg = $skillServerAvg[$skill['skill_id']] ?? null;
+                                                if ($avg !== null) {
+                                                    $playerAvg = (float)$skill['avg_uses'];
+                                                    if ($playerAvg > $avg) {
+                                                        $avgClass = 'text-success';
+                                                        $avgIcon  = '<i class="bi bi-arrow-up-short"></i>';
+                                                    } elseif ($playerAvg < $avg) {
+                                                        $avgClass = 'text-danger';
+                                                        $avgIcon  = '<i class="bi bi-arrow-down-short"></i>';
+                                                    } else {
+                                                        $avgClass = 'text-muted';
+                                                        $avgIcon  = '';
+                                                    }
+                                                    echo '<span class="' . $avgClass . '">' . $avgIcon . $avg . '</span>';
+                                                } else {
+                                                    echo '<span class="text-muted">—</span>';
+                                                }
+                                            ?>
+                                        </td>
                                         <td class="text-center">
                                             <?php if (!empty($skill['total_kills'])): ?>
                                                 <span class="badge bg-danger"><?= $skill['total_kills'] ?></span>

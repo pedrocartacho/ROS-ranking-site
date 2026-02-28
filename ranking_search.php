@@ -23,6 +23,24 @@ if (strlen($query) < 2) {
     exit;
 }
 
+// Processar filtro de classes (mesmos slugs do ranking.php)
+$validClassSlugs = ['ab','bio','gx','mecha','musa','ranger','rg','rk','sc','shura','sorc','trova','wl'];
+$selectedClasses = [];
+if (!empty($_GET['classes']) && is_array($_GET['classes'])) {
+    foreach ($_GET['classes'] as $slug) {
+        if (in_array($slug, $validClassSlugs)) {
+            $selectedClasses[] = $slug;
+        }
+    }
+}
+$classIds = !empty($selectedClasses) ? getClassIdsBySlug($selectedClasses) : [];
+$classWhere = !empty($classIds)
+    ? 'AND COALESCE(c.class, mp.job_class) IN (' . implode(',', array_map('intval', $classIds)) . ')'
+    : '';
+$classWhereRanking = !empty($classIds)
+    ? 'AND COALESCE(c.class, 0) IN (' . implode(',', array_map('intval', $classIds)) . ')'
+    : '';
+
 // Mapear campos de ordenação
 $sortMap = [
     'rating_points' => 'points',
@@ -69,7 +87,7 @@ if ($filterDate !== null) {
             JOIN arena7x7_matches m ON m.match_id = mp.match_id
             LEFT JOIN `" . TABLE_CHAR . "` c ON c.char_id = mp.char_id
             LEFT JOIN arena7x7_match_stats ms ON ms.match_id = mp.match_id AND ms.char_id = mp.char_id
-            WHERE m.status = 2 AND {$filterDate} AND mp.char_name LIKE :name
+            WHERE m.status = 2 AND {$filterDate} AND mp.char_name LIKE :name $classWhere
             GROUP BY mp.char_id, mp.char_name, COALESCE(c.class, mp.job_class), COALESCE(c.base_level, mp.base_level)
             HAVING matches_played > 0
             ORDER BY {$orderColumn} {$orderDirection}, points DESC
@@ -106,7 +124,7 @@ if ($filterDate !== null) {
                 ), 0) as apm
             FROM arena7x7_ranking r
             LEFT JOIN `" . TABLE_CHAR . "` c ON c.char_id = r.char_id
-            WHERE r.matches_played > 0 AND r.char_name LIKE :name
+            WHERE r.matches_played > 0 AND r.char_name LIKE :name $classWhereRanking
             ORDER BY {$orderColumn} {$orderDirection}, r.points DESC
             LIMIT 50";
     
