@@ -17,23 +17,6 @@ if (file_exists('includes/date_filter.php')) {
     DateFilter::processFilter();
 }
 
-// CRÍTICO: Processar filtro-mestre ANTES de qualquer output
-if (isset($_GET['filter_date'])) {
-    if ($_GET['filter_date'] === 'all') {
-        DateFilter::clearFilter();
-    } else {
-        DateFilter::setFilter($_GET['filter_date']);
-        
-        if (isset($_GET['filter_date_end']) && !empty($_GET['filter_date_end'])) {
-            DateFilter::setFilterEnd($_GET['filter_date_end']);
-        }
-    }
-    header('Location: ' . strtok($_SERVER['REQUEST_URI'], '?'));
-    exit;
-}
-
-// Obter informações do filtro-mestre
-// $filterInfo = DateFilter::getFilterInfo(); // MÃ©todo nÃ£o existe
 $filterActive = DateFilter::isActive();
 
 /**
@@ -75,7 +58,7 @@ if (!in_array($sortOrder, ['asc', 'desc'])) {
 
 // Paginacao
 $page = max(1, getInt('page', 1));
-$perPage = ITEMS_PER_PAGE;
+$perPage = 50;
 $offset = ($page - 1) * $perPage;
 
 // Total de jogadores
@@ -120,9 +103,12 @@ include 'includes/header.php';
             </span>
             <input type="text" 
                    class="form-control" 
-                   id="tableSearch" 
-                   data-table="#rankingTable"
-                   placeholder="Buscar jogador...">
+                   id="rankingSearch" 
+                   placeholder="Buscar jogador em todas as páginas..."
+                   autocomplete="off">
+        </div>
+        <div id="searchResults" class="mt-2" style="display:none;">
+            <small class="text-muted"><i class="bi bi-info-circle"></i> <span id="searchInfo"></span></small>
         </div>
     </div>
 </div>
@@ -226,10 +212,10 @@ include 'includes/header.php';
                                 <span class="<?= getApmClass($playerAPM) ?> fw-bold"><?= $playerAPM ?></span>
                             </td>
                             <td class="text-center text-info">
-                                <?= formatNumber($player['total_skills'] ?? 0) ?>
+                                <?= $player['matches_played'] > 0 ? formatNumber(round($player['total_skills'] / $player['matches_played'])) : 0 ?>
                             </td>
                             <td class="text-center text-warning">
-                                <?= formatNumber($player['total_items'] ?? 0) ?>
+                                <?= $player['matches_played'] > 0 ? formatNumber(round($player['total_items'] / $player['matches_played'])) : 0 ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -247,4 +233,60 @@ include 'includes/header.php';
 <?php endif; ?>
 
 <?php include 'includes/kafra_mascot.php'; ?>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('rankingSearch');
+    const searchResults = document.getElementById('searchResults');
+    const searchInfo = document.getElementById('searchInfo');
+    const tableBody = document.querySelector('#rankingTable tbody');
+    let originalRows = tableBody.innerHTML;
+    let searchTimeout;
+    
+    searchInput.addEventListener('input', function() {
+        const query = this.value.trim();
+        
+        clearTimeout(searchTimeout);
+        
+        if (query.length < 2) {
+            tableBody.innerHTML = originalRows;
+            searchResults.style.display = 'none';
+            return;
+        }
+        
+        searchTimeout = setTimeout(function() {
+            fetch('ranking_search.php?q=' + encodeURIComponent(query) + '&sort=<?= e($sortBy) ?>&order=<?= e($sortOrder) ?>')
+                .then(r => r.json())
+                .then(data => {
+                    if (data.length === 0) {
+                        tableBody.innerHTML = '<tr><td colspan="12" class="text-center text-muted py-4"><i class="bi bi-emoji-frown"></i> Nenhum jogador encontrado para "' + query + '"</td></tr>';
+                        searchInfo.textContent = '0 resultados encontrados';
+                    } else {
+                        let html = '';
+                        data.forEach(function(p, i) {
+                            html += '<tr>' +
+                                '<td><span class="rank-position rank-default">' + p.position + '</span></td>' +
+                                '<td><div class="player-info"><div><a href="' + p.url + '" class="player-name">' + p.char_name + '</a><div class="player-class text-muted small">' + p.class_name + ' Lv.' + p.base_level + '</div></div></div></td>' +
+                                '<td class="text-center"><span class="text-warning fw-bold fs-5">' + p.rating_points + '</span></td>' +
+                                '<td class="text-center">' + p.matches_played + '</td>' +
+                                '<td class="text-center"><span class="text-success fw-bold">' + p.wins + '</span>/<span class="text-danger fw-bold">' + p.losses + '</span>/<span class="text-secondary">' + p.ties + '</span></td>' +
+                                '<td class="text-center"><span class="fw-bold">' + p.win_rate + '%</span></td>' +
+                                '<td class="text-center"><span class="badge badge-kills">' + p.total_kills + '</span> <span class="badge badge-deaths">' + p.total_deaths + '</span></td>' +
+                                '<td class="text-center"><span class="fw-bold">' + p.kd_ratio + '</span></td>' +
+                                '<td class="text-center">' + p.avg_damage + '</td>' +
+                                '<td class="text-center"><span class="fw-bold">' + p.apm + '</span></td>' +
+                                '<td class="text-center text-info">' + p.avg_skills + '</td>' +
+                                '<td class="text-center text-warning">' + p.avg_items + '</td>' +
+                                '</tr>';
+                        });
+                        tableBody.innerHTML = html;
+                        searchInfo.textContent = data.length + ' resultado(s) encontrado(s)';
+                    }
+                    searchResults.style.display = 'block';
+                });
+        }, 300);
+    });
+});
+</script>
+
 <?php include 'includes/footer.php'; ?>

@@ -497,8 +497,8 @@ function getPlayerStats($char_id) {
                     SUM(CASE WHEN m.winner_team = mp.team THEN 1 ELSE 0 END) as wins,
                     SUM(CASE WHEN m.winner_team != mp.team AND m.winner_team != 0 THEN 1 ELSE 0 END) as losses,
                     SUM(CASE WHEN m.winner_team = 0 THEN 1 ELSE 0 END) as ties,
-                    SUM(CASE WHEN m.winner_team = mp.team THEN 25 WHEN m.winner_team = 0 THEN 10 ELSE 0 END) as points,
-                    SUM(CASE WHEN m.winner_team = mp.team THEN 25 WHEN m.winner_team = 0 THEN 10 ELSE 0 END) as rating_points,
+                    SUM(CASE WHEN m.winner_team = mp.team THEN 3 WHEN m.winner_team = 0 THEN 0 ELSE 0 END) as points,
+                    SUM(CASE WHEN m.winner_team = mp.team THEN 3 WHEN m.winner_team = 0 THEN 0 ELSE 0 END) as rating_points,
                     COALESCE(SUM(ms.kills), 0) as total_kills,
                     COALESCE(SUM(ms.deaths), 0) as total_deaths,
                     COALESCE(SUM(ms.assists), 0) as total_assists,
@@ -609,8 +609,8 @@ function getTopPlayers($limit = 10, $offset = 0, $sortBy = 'rating_points', $sor
                     SUM(CASE WHEN m.winner_team = mp.team THEN 1 ELSE 0 END) as wins,
                     SUM(CASE WHEN m.winner_team != mp.team AND m.winner_team != 0 THEN 1 ELSE 0 END) as losses,
                     SUM(CASE WHEN m.winner_team = 0 THEN 1 ELSE 0 END) as ties,
-                    SUM(CASE WHEN m.winner_team = mp.team THEN 25 WHEN m.winner_team = 0 THEN 10 ELSE 0 END) as points,
-                    SUM(CASE WHEN m.winner_team = mp.team THEN 25 WHEN m.winner_team = 0 THEN 10 ELSE 0 END) as rating_points,
+                    SUM(CASE WHEN m.winner_team = mp.team THEN 3 WHEN m.winner_team = 0 THEN 0 ELSE 0 END) as points,
+                    SUM(CASE WHEN m.winner_team = mp.team THEN 3 WHEN m.winner_team = 0 THEN 0 ELSE 0 END) as rating_points,
                     COALESCE(SUM(ms.kills), 0) as total_kills,
                     COALESCE(SUM(ms.deaths), 0) as total_deaths,
                     COALESCE(SUM(ms.assists), 0) as total_assists,
@@ -1508,7 +1508,7 @@ function getTopGuilds($limit = 10, $offset = 0, $sortBy = 'points', $sortOrder =
                     SUM(CASE WHEN m.winner_team = 2 THEN 1 ELSE 0 END) as losses,
                     SUM(CASE WHEN m.winner_team = 0 THEN 1 ELSE 0 END) as ties,
                     COUNT(*) as matches_played,
-                    SUM(CASE WHEN m.winner_team = 1 THEN 25 WHEN m.winner_team = 0 THEN 10 ELSE 0 END) as points,
+                    SUM(CASE WHEN m.winner_team = 1 THEN 3 WHEN m.winner_team = 0 THEN 0 ELSE 0 END) as points,
                     MAX(m.end_time) as last_match
                 FROM arena7x7_matches m
                 WHERE m.status = 2 AND m.blue_guild_id > 0 {$dateWhere}
@@ -1523,7 +1523,7 @@ function getTopGuilds($limit = 10, $offset = 0, $sortBy = 'points', $sortOrder =
                     SUM(CASE WHEN m.winner_team = 1 THEN 1 ELSE 0 END) as losses,
                     SUM(CASE WHEN m.winner_team = 0 THEN 1 ELSE 0 END) as ties,
                     COUNT(*) as matches_played,
-                    SUM(CASE WHEN m.winner_team = 2 THEN 25 WHEN m.winner_team = 0 THEN 10 ELSE 0 END) as points,
+                    SUM(CASE WHEN m.winner_team = 2 THEN 3 WHEN m.winner_team = 0 THEN 0 ELSE 0 END) as points,
                     MAX(m.end_time) as last_match
                 FROM arena7x7_matches m
                 WHERE m.status = 2 AND m.red_guild_id > 0 {$dateWhere}
